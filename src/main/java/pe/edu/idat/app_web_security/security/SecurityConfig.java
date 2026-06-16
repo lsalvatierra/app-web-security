@@ -7,7 +7,9 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import pe.edu.idat.app_web_security.service.DetalleUsuarioService;
 
@@ -16,6 +18,7 @@ import pe.edu.idat.app_web_security.service.DetalleUsuarioService;
 @RequiredArgsConstructor
 public class SecurityConfig {
     private final DetalleUsuarioService detalleUsuarioService;
+    private final PasswordEncoder passwordEncoder;
 
     @Bean
     public SecurityFilterChain config(HttpSecurity http)
@@ -36,8 +39,11 @@ public class SecurityConfig {
                         .usernameParameter("nomusuario")
                         .passwordParameter("password")
         ).logout(logout ->
-                logout.logoutSuccessUrl("/auth/login")
+                logout.logoutUrl("/logout")
+                        .logoutSuccessUrl("/auth/login?logout")
                         .invalidateHttpSession(true)
+                        .deleteCookies("JSESSIONID")
+                        .permitAll()
         ).authenticationProvider(authenticationProvider());
         return http.build();
     }
@@ -47,12 +53,9 @@ public class SecurityConfig {
     public AuthenticationProvider authenticationProvider(){
         DaoAuthenticationProvider daoAuthenticationProvider =
                 new DaoAuthenticationProvider(detalleUsuarioService);
-        daoAuthenticationProvider.setPasswordEncoder(new BCryptPasswordEncoder());
+        daoAuthenticationProvider.setPasswordEncoder(passwordEncoder);
         return daoAuthenticationProvider;
     }
 
-    @Bean
-    public BCryptPasswordEncoder passwordEncoder(){
-        return new BCryptPasswordEncoder();
-    }
+
 }
